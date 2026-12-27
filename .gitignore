@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+.DS_Store
+
+web/node_modules/
+web/dist/
+
+# Release signing: never commit these
+keystore.properties
+*.jks
+*.keystore

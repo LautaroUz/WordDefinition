@@ -1,0 +1,26 @@
+{
+  "id": "base",
+  "language": "en",
+  "cards": [
+    {"id": "001", "word": "Placeholder 01", "definition": "Sample meaning number 1 used for testing."},
+    {"id": "002", "word": "Placeholder 02", "definition": "Sample meaning number 2 used for testing."},
+    {"id": "003", "word": "Placeholder 03", "definition": "Sample meaning number 3 used for testing."},
+    {"id": "004", "word": "Placeholder 04", "definition": "Sample meaning number 4 used for testing."},
+    {"id": "005", "word": "Placeholder 05", "definition": "Sample meaning number 5 used for testing."},
+    {"id": "006", "word": "Placeholder 06", "definition": "Sample meaning number 6 used for testing."},
+    {"id": "007", "word": "Placeholder 07", "definition": "Sample meaning number 7 used for testing."},
+    {"id": "008", "word": "Placeholder 08", "definition": "Sample meaning number 8 used for testing."},
+    {"id": "009", "word": "Placeholder 09", "definition": "Sample meaning number 9 used for testing."},
+    {"id": "010", "word": "Placeholder 10", "definition": "Sample meaning number 10 used for testing."},
+    {"id": "011", "word": "Placeholder 11", "definition": "Sample meaning number 11 used for testing."},
+    {"id": "012", "word": "Placeholder 12", "definition": "Sample meaning number 12 used for testing."},
+    {"id": "013", "word": "Placeholder 13", "definition": "Sample meaning number 13 used for testing."},
+    {"id": "014", "word": "Placeholder 14", "definition": "Sample meaning number 14 used for testing."},
+    {"id": "015", "word": "Placeholder 15", "definition": "Sample meaning number 15 used for testing."},
+    {"id": "016", "word": "Placeholder 16", "definition": "Sample meaning number 16 used for testing."},
+    {"id": "017", "word": "Placeholder 17", "definition": "Sample meaning number 17 used for testing."},
+    {"id": "018", "word": "Placeholder 18", "definition": "Sample meaning number 18 used for testing."},
+    {"id": "019", "word": "Placeholder 19", "definition": "Sample meaning number 19 used for testing."},
+    {"id": "020", "word": "Placeholder 20", "definition": "Sample meaning number 20 used for testing."}
+  ]
+}

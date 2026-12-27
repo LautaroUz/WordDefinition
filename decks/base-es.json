@@ -1,0 +1,26 @@
+{
+  "id": "base",
+  "language": "es",
+  "cards": [
+    {"id": "001", "word": "Provisional 01", "definition": "Significado de ejemplo número 1 para pruebas."},
+    {"id": "002", "word": "Provisional 02", "definition": "Significado de ejemplo número 2 para pruebas."},
+    {"id": "003", "word": "Provisional 03", "definition": "Significado de ejemplo número 3 para pruebas."},
+    {"id": "004", "word": "Provisional 04", "definition": "Significado de ejemplo número 4 para pruebas."},
+    {"id": "005", "word": "Provisional 05", "definition": "Significado de ejemplo número 5 para pruebas."},
+    {"id": "006", "word": "Provisional 06", "definition": "Significado de ejemplo número 6 para pruebas."},
+    {"id": "007", "word": "Provisional 07", "definition": "Significado de ejemplo número 7 para pruebas."},
+    {"id": "008", "word": "Provisional 08", "definition": "Significado de ejemplo número 8 para pruebas."},
+    {"id": "009", "word": "Provisional 09", "definition": "Significado de ejemplo número 9 para pruebas."},
+    {"id": "010", "word": "Provisional 10", "definition": "Significado de ejemplo número 10 para pruebas."},
+    {"id": "011", "word": "Provisional 11", "definition": "Significado de ejemplo número 11 para pruebas."},
+    {"id": "012", "word": "Provisional 12", "definition": "Significado de ejemplo número 12 para pruebas."},
+    {"id": "013", "word": "Provisional 13", "definition": "Significado de ejemplo número 13 para pruebas."},
+    {"id": "014", "word": "Provisional 14", "definition": "Significado de ejemplo número 14 para pruebas."},
+    {"id": "015", "word": "Provisional 15", "definition": "Significado de ejemplo número 15 para pruebas."},
+    {"id": "016", "word": "Provisional 16", "definition": "Significado de ejemplo número 16 para pruebas."},
+    {"id": "017", "word": "Provisional 17", "definition": "Significado de ejemplo número 17 para pruebas."},
+    {"id": "018", "word": "Provisional 18", "definition": "Significado de ejemplo número 18 para pruebas."},
+    {"id": "019", "word": "Provisional 19", "definition": "Significado de ejemplo número 19 para pruebas."},
+    {"id": "020", "word": "Provisional 20", "definition": "Significado de ejemplo número 20 para pruebas."}
+  ]
+}
