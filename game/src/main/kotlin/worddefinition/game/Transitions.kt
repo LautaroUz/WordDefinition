@@ -115,14 +115,14 @@ private fun advanceIfDone(state: GameState, now: Duration, random: Random): Game
 
 /** Draws an unused card for everyone still in the game, or finishes if there is none. */
 internal fun startRound(state: GameState, now: Duration, random: Random): GameState {
-    val unused = state.deck.filter { it.id !in state.usedCards }
+    val unused = state.deck.filter { it !in state.usedCards }
     if (unused.isEmpty()) return finish(state)
     val card = unused.random(random)
     val participants = state.players.values.filter { it.presence != Presence.LEFT }.map { it.id }.toSet()
     return state.copy(
         phase = Phase.WRITING,
         round = Round(number = state.completedRounds + 1, card = card, participants = participants),
-        usedCards = state.usedCards + card.id,
+        usedCards = state.usedCards + card,
         lobbyCountdown = null,
         phaseEndsAt = now + state.config.writingTime,
         pause = null,
@@ -185,6 +185,24 @@ internal fun reveal(state: GameState): GameState {
         },
         completedRounds = state.completedRounds + 1,
         phaseEndsAt = null,
+    )
+}
+
+/**
+ * Back to the lobby with the same players, minus those who left, and everyone's score at zero.
+ * [config] and [deck] carry any settings changed during the last game.
+ */
+internal fun playAgain(state: GameState, config: GameConfig, deck: List<Card>): GameState {
+    // Words already seen stay out, unless too few are left for a whole game.
+    val enoughNewCards = deck.count { it !in state.usedCards } >= config.rounds
+    return GameState(
+        config = config,
+        deck = deck,
+        pauseOnDisconnect = state.pauseOnDisconnect,
+        players = state.players
+            .filterValues { it.presence != Presence.LEFT }
+            .mapValues { (_, player) -> player.copy(score = 0, ready = false) },
+        usedCards = if (enoughNewCards) state.usedCards else emptySet(),
     )
 }
 

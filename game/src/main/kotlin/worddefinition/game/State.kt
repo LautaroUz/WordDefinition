@@ -80,7 +80,8 @@ data class GameState(
     /** In the order they joined. */
     val players: Map<PlayerId, Player> = emptyMap(),
     val round: Round? = null,
-    val usedCards: Set<String> = emptySet(),
+    /** Kept across rematches, so friends don't get a word they already know. */
+    val usedCards: Set<Card> = emptySet(),
     /** Rounds that reached the reveal. Dropped rounds don't count. */
     val completedRounds: Int = 0,
     val lobbyCountdown: LobbyCountdown? = null,

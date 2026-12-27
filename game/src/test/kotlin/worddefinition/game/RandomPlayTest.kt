@@ -12,7 +12,7 @@ class RandomPlayTest {
     private fun TestGame.randomEvent(random: Random): Event {
         val id = PlayerId(names.random(random))
         val options = state.round?.options.orEmpty()
-        return when (random.nextInt(20)) {
+        return when (random.nextInt(21)) {
             0, 1, 2 -> Event.Join(id, id.value)
             3, 4 -> Event.Disconnect(id)
             5 -> Event.Leave(id)
@@ -26,6 +26,7 @@ class RandomPlayTest {
             16 -> Event.HostNext
             17 -> Event.SetPauseOnDisconnect(random.nextBoolean())
             18 -> if (random.nextInt(20) == 0) Event.HostEnd else Event.Tick
+            19 -> Event.HostPlayAgain(state.config, state.deck)
             else -> Event.Tick
         }
     }

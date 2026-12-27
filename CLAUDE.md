@@ -24,7 +24,7 @@ There is no internet dependency, cloud backend or account system, and no iOS hos
 
 ## Game rules
 
-Phases: `LOBBY → WRITING → VOTING → REVEAL → (WRITING | FINISHED)`
+Phases: `LOBBY → WRITING → VOTING → REVEAL → (WRITING | FINISHED)`, and `FINISHED → LOBBY` with Play again
 
 Items marked (default) were chosen for this document, not by the project owner. Implement them as written, and keep the numbers in one `GameConfig` class.
 
@@ -74,13 +74,14 @@ The host app's settings can change the scoring (including the correct-guess poin
 
 **End** (default): after 8 rounds, when the deck runs out, or when the host app ends the game. Highest score wins; ties are shared.
 
+**Play again**: once finished, the host can start over with the same players, who do not need to rejoin. Scores reset, nobody is ready, and the lobby rules apply. Those who left are removed. Current settings and deck apply. The button is in the host app (default). Words already played stay out, unless fewer unused ones remain than a full game needs (default).
+
 **Late joiners** watch until the next WRITING phase, starting at 0 points.
 
 **Details** (default)
 - Leaving in the lobby removes the player. Leaving mid-game keeps the name and score but leaves them out of the winners; rejoining restores them. A fake they had submitted stays in play.
 - The lobby countdown restarts if the set of connected players changes and everyone is still ready.
 - A definition with no letters or digits is rejected. An ellipsis is not treated as a final period.
-- A finished game stays finished; a new one starts from a fresh state.
 
 ## Invariants
 
@@ -139,7 +140,7 @@ Dependencies go one way: `app → server → game`. `game/` and `server/` must n
 
 ### Android app (`app/`)
 - The server lives in a **foreground service**, never in an Activity or ViewModel. The notification shows the join URL and a Stop action.
-- Main screen: QR code and URL, player list, Start / Next / End game controls, the "pause on disconnect" setting, and a "Play on this phone" button.
+- Main screen: QR code and URL, player list, Start / Next / End game / Play again controls, the "pause on disconnect" setting, and a "Play on this phone" button.
 - Settings screen: game numbers, languages, appearance, the deck editor and restore defaults.
 - "Play on this phone" opens the normal client in an in-app WebView at `http://127.0.0.1:<port>`. Enable DOM storage, and allow cleartext for that address only.
 - The admin screen must not show real definitions or authorship before REVEAL, since its owner is playing too.

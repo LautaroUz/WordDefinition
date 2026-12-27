@@ -273,7 +273,7 @@ class ConnectionTest {
         assertEquals(Phase.WRITING, game.phase)
         assertEquals(1, game.round.number)
         assertNotEquals(dropped, game.round.card)
-        assertEquals(true, dropped.id in game.state.usedCards)
+        assertEquals(true, dropped in game.state.usedCards)
         assertEquals(0, game.score("ana"))
         assertNotNull(game.pause)
         game.wait(3)

@@ -72,6 +72,9 @@ private fun apply(state: GameState, event: Event, now: Duration, random: Random)
     Event.HostEnd ->
         if (state.phase == Phase.FINISHED) Step(state, Rejection.GAME_OVER)
         else Step(finish(state))
+    is Event.HostPlayAgain ->
+        if (state.phase != Phase.FINISHED) Step(state, Rejection.WRONG_PHASE)
+        else Step(playAgain(state, event.config, event.deck))
     is Event.SetPauseOnDisconnect -> Step(state.copy(pauseOnDisconnect = event.enabled))
     Event.Tick -> Step(state)
 }

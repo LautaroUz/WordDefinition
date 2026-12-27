@@ -16,6 +16,9 @@ sealed interface Event {
     data object HostStart : Event
     data object HostNext : Event
     data object HostEnd : Event
+
+    /** Only once the game has finished. Takes the settings and deck for the new one. */
+    data class HostPlayAgain(val config: GameConfig, val deck: List<Card>) : Event
     data class SetPauseOnDisconnect(val enabled: Boolean) : Event
 
     /** A deadline was reached. Every event applies due timers first, so this does nothing else. */
