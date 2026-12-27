@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Current state:** milestone 1 (skeleton) is done. The server only serves the placeholder web client (no `/ws` yet), the app shows a placeholder screen, and `game/` holds `GameConfig` and deck validation but no rules. Milestone 2 is next.
+**Current state:** milestones 1 (skeleton) and 2 (engine) are done. All the rules are in `game/`. The server only serves the placeholder web client (no `/ws` yet) and the app shows a placeholder screen. Milestone 3 is next.
 
 ## What this is
 
@@ -76,6 +76,12 @@ The host app's settings can change the scoring (including the correct-guess poin
 
 **Late joiners** watch until the next WRITING phase, starting at 0 points.
 
+**Details** (default)
+- Leaving in the lobby removes the player. Leaving mid-game keeps the name and score but leaves them out of the winners; rejoining restores them. A fake they had submitted stays in play.
+- The lobby countdown restarts if the set of connected players changes and everyone is still ready.
+- A definition with no letters or digits is rejected. An ellipsis is not treated as a final period.
+- A finished game stays finished; a new one starts from a fresh state.
+
 ## Invariants
 
 These must never break. Each needs a test.
@@ -101,7 +107,10 @@ decks/    Card decks as JSON.
 Dependencies go one way: `app → server → game`. `game/` and `server/` must never import `android.*`, so nearly everything can be built and tested without a phone.
 
 ### Engine (`game/`)
-- `reduce(state, event, now, random) → newState`. Inject the clock and the randomness; never read them directly.
+- `reduce(state, event, now, random) → Step(state, rejection, playerId)`. Inject the clock and the randomness; never read them directly. `now` is monotonic time as a `Duration`. `rejection` is what the server reports as `error {code}`.
+- Every call first runs the timers that are due, in time order, so a late `Tick` gives the same result. Schedule the next `Tick` from `state.nextDeadline()`.
+- Whatever follows without a timer (phase ends, pausing, dropping a round) is decided in one place, `settle()`.
+- `GameState` holds answers and authorship: never serialize it to a client.
 - Timer expiry is an event like any other.
 - One coroutine owns the state and processes events in order. No locks and no shared mutable state.
 
@@ -120,7 +129,7 @@ Dependencies go one way: `app → server → game`. `game/` and `server/` must n
 
 ### Identity and reconnection
 - The server issues a random token on join and the client keeps it in `localStorage`. Presenting the token resumes that player.
-- If the host's IP changes, the origin changes and the token is lost. So joining with the name of a *disconnected* player also resumes that player. This is acceptable among friends on a LAN.
+- If the host's IP changes, the origin changes and the token is lost. So joining with the name of an absent player (connection lost, even within the grace period, or left) also resumes that player. This is acceptable among friends on a LAN.
 
 ### Web client (`web/`)
 - Mobile first, portrait, usable one-handed, with one screen per phase.

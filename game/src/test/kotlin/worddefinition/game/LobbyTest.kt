@@ -1,0 +1,80 @@
+package worddefinition.game
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+class LobbyTest {
+    private fun lobby(vararg names: String = arrayOf("ana", "bob", "cal")) = TestGame().apply { join(*names) }
+
+    @Test
+    fun `names must be unique, non-empty and at most 20 characters`() {
+        val game = lobby("ana")
+
+        fun rejection(name: String) = game.send(Event.Join(PlayerId("new"), name)).rejection
+        assertEquals(Rejection.NAME_TAKEN, rejection(" ANA "))
+        assertEquals(Rejection.NAME_INVALID, rejection("   "))
+        assertEquals(Rejection.NAME_INVALID, rejection("x".repeat(21)))
+        assertNull(rejection("x".repeat(20)))
+    }
+
+    @Test
+    fun `the game starts 5 seconds after three players are ready`() {
+        val game = lobby()
+        game.ready("ana", "bob", "cal")
+
+        game.wait(4)
+        assertEquals(Phase.LOBBY, game.phase)
+        game.wait(1)
+
+        assertEquals(Phase.WRITING, game.phase)
+        assertEquals(1, game.round.number)
+    }
+
+    @Test
+    fun `two ready players are not enough`() {
+        val game = lobby("ana", "bob")
+        game.ready("ana", "bob")
+
+        assertNull(game.state.lobbyCountdown)
+        assertEquals(Rejection.NOT_ENOUGH_PLAYERS, game.send(Event.HostStart).rejection)
+    }
+
+    @Test
+    fun `un-readying or a new player cancels the countdown`() {
+        val game = lobby()
+        game.ready("ana", "bob", "cal")
+
+        game.send(Event.SetReady(PlayerId("ana"), false))
+        assertNull(game.state.lobbyCountdown)
+
+        game.ready("ana")
+        game.join("dan")
+        assertNull(game.state.lobbyCountdown)
+    }
+
+    @Test
+    fun `someone leaving restarts the countdown`() {
+        val game = lobby("ana", "bob", "cal", "dan")
+        game.ready("ana", "bob", "cal", "dan")
+        game.wait(3)
+
+        game.leave("dan")
+        assertNotNull(game.state.lobbyCountdown)
+        game.wait(4)
+        assertEquals(Phase.LOBBY, game.phase)
+        game.wait(1)
+
+        assertEquals(Phase.WRITING, game.phase)
+    }
+
+    @Test
+    fun `the host can force the start with three players who aren't ready`() {
+        val game = lobby()
+
+        game.hostStart()
+
+        assertEquals(Phase.WRITING, game.phase)
+    }
+}
