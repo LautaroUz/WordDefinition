@@ -14,8 +14,15 @@ describe("pickLanguage", () => {
 
 describe("strings", () => {
   it("has no empty text in any language", () => {
-    for (const strings of Object.values(languages)) {
-      for (const text of Object.values(strings)) expect(text.trim()).not.toBe("");
+    for (const { errors, ...texts } of Object.values(languages)) {
+      for (const text of [...Object.values(texts), ...Object.values(errors)]) expect(text.trim()).not.toBe("");
+    }
+  });
+
+  it("uses the same placeholders in every language", () => {
+    const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+    for (const [key, text] of Object.entries(languages.en)) {
+      if (typeof text === "string") expect(holes(languages.es[key as "title"]), key).toEqual(holes(text));
     }
   });
 });

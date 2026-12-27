@@ -11,6 +11,13 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import io.ktor.server.application.install
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.pingPeriod
+import io.ktor.server.websocket.timeout
+import io.ktor.server.websocket.webSocket
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.launch
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -19,8 +26,19 @@ const val DEFAULT_PORT = 8080
 private const val PORT_ATTEMPTS = 10
 private const val HOST = "0.0.0.0"
 
-fun Application.gameModule(assets: WebAssets) {
+/** Client messages are tiny. Anything bigger is not from our client. */
+private const val MAX_FRAME_BYTES = 8L * 1024
+
+fun Application.gameModule(assets: WebAssets, host: GameHost) {
+    // A phone that sleeps often leaves its socket half open, so it has to be probed.
+    install(WebSockets) {
+        pingPeriod = 5.seconds
+        timeout = 5.seconds
+        maxFrameSize = MAX_FRAME_BYTES
+    }
+    launch { host.run() }
     routing {
+        webSocket("/ws") { serve(host) }
         get("{path...}") {
             val path = call.parameters.getAll("path").orEmpty()
                 .joinToString("/")
@@ -46,5 +64,5 @@ fun freePort(first: Int = DEFAULT_PORT): Int =
         }
     } ?: error("No free port from $first to ${first + PORT_ATTEMPTS - 1}")
 
-fun createServer(assets: WebAssets, port: Int): EmbeddedServer<*, *> =
-    embeddedServer(CIO, port = port, host = HOST) { gameModule(assets) }
+fun createServer(assets: WebAssets, host: GameHost, port: Int): EmbeddedServer<*, *> =
+    embeddedServer(CIO, port = port, host = HOST) { gameModule(assets, host) }

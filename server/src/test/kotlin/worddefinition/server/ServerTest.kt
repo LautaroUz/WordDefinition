@@ -15,15 +15,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import worddefinition.game.GameConfig
 
 class ServerTest {
+    private fun host() = GameHost(GameConfig(), deck = emptyList())
+
     private val assets = WebAssets { path ->
         if (path == "index.html") "<p>hello</p>".toByteArray() else null
     }
 
     @Test
     fun `the root serves the client`() = testApplication {
-        application { gameModule(assets) }
+        application { gameModule(assets, host()) }
 
         val response = client.get("/")
 
@@ -33,7 +36,7 @@ class ServerTest {
 
     @Test
     fun `an unknown file is not found`() = testApplication {
-        application { gameModule(assets) }
+        application { gameModule(assets, host()) }
 
         assertEquals(HttpStatusCode.NotFound, client.get("/nope.js").status)
     }

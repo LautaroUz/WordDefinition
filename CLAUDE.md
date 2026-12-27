@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Current state:** milestones 1 (skeleton) and 2 (engine) are done. All the rules are in `game/`. The server only serves the placeholder web client (no `/ws` yet) and the app shows a placeholder screen. Milestone 3 is next.
+**Current state:** milestones 1 to 3 are done. A full game works in browser tabs against the desktop server, with an unstyled client. The app still shows a placeholder screen and does not run the server. Milestone 4 is next.
 
 ## What this is
 
@@ -119,14 +119,17 @@ Dependencies go one way: `app → server → game`. `game/` and `server/` must n
 - Ktor with the **CIO** engine, kotlinx.serialization and WebSockets.
 - One game per server. Listen on `0.0.0.0:8080`; if the port is taken, try the next ones.
 - Load client files through a small `WebAssets` interface (Android `AssetManager` in the app, a directory on desktop). Do not rely on classpath resources working on Android. Reject paths containing `..`.
-- `toPlayerView(state, playerId)` is the only place client state is built, which keeps invariant 2 enforceable.
+- `toPlayerView(state, playerId, now)` is the only place client state is built, which keeps invariant 2 enforceable. Who has submitted is sent only during WRITING: a "has voted" marker would expose a correct guesser.
+- `GameHost` is the one coroutine that owns the state. Sockets only queue text to it and drain their `Session.outbox`. The host app drives it with `send(Event)` and reads `state`, which contains the answers.
+- Sockets are pinged every 5 s. A phone that goes silent is noticed up to 10 s late, and the grace period starts then.
 
 ### Protocol (JSON over `/ws`)
 - Client → server: `join {name, token?}`, `setReady {ready}`, `submitDefinition {text}`, `vote {optionId}`, `leave`
 - Server → client: `joined {playerId, token}`, `state {…}`, `error {code}`
 - `state` is always the **full snapshot** for that player, sent after every change. No deltas: it makes reconnection trivial, and the payloads are tiny.
 - Send timers as `remainingMs`, never as a timestamp, because phone clocks disagree.
-- Types live in Kotlin and in `web/src/protocol.ts`. Change both in the same commit, along with the shared JSON fixtures that both test suites parse.
+- Types live in `server/…/Protocol.kt` and `web/src/protocol.ts`. Change both in the same commit, along with the JSON in `fixtures/`, which both test suites parse.
+- A second connection for the same player takes over, and the first gets `error {code: "REPLACED"}` and stops reconnecting.
 
 ### Identity and reconnection
 - The server issues a random token on join and the client keeps it in `localStorage`. Presenting the token resumes that player.
@@ -211,6 +214,7 @@ The deck lives in the host app as plain JSON, one bundled file per language:
 ```bash
 ./gradlew :server:run            # builds the web client, then serves it at http://localhost:8080
 cd web && npm run dev            # client with hot reload, proxying /ws to :8080
+./gradlew :server:run -Pdeck=es  # play with the Spanish deck
 ./gradlew test                   # game + server tests
 ./gradlew :app:assembleDebug     # debug APK
 ./gradlew :app:lintDebug         # Android lint (the web client and Kotlin modules have no linter)
@@ -221,6 +225,8 @@ cd web && npm run typecheck
 ./gradlew :app:installDebug      # build and install on a connected phone
 adb logcat --pid=$(adb shell pidof -s com.lautarouz.worddefinition)
 ```
+
+The desktop server takes the host's controls as typed lines: `start`, `next`, `end`, `again`, `pause on`, `pause off`. Browser tabs share `localStorage`, so to play several people on one computer open `?seat=1`, `?seat=2`, `?seat=3`.
 
 Building needs JDK 21, the Android SDK (`sdk.dir` in `local.properties`) and Node 22.12 or newer. `gradle/gradle-daemon-jvm.properties` makes Gradle pick a full JDK 21, because a runtime-only Java fails on `JAVA_COMPILER`. `adb` is not on `PATH`; it is under the SDK's `platform-tools/`. Android Studio is optional, but handy for the SDK, emulator and debugging. An emulator is not reachable from the LAN: use `adb forward tcp:8080 tcp:8080` for quick checks and a real phone for anything about networking, background behaviour or QR codes.
 

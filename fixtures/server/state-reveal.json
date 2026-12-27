@@ -1,0 +1,30 @@
+{
+  "type": "state",
+  "phase": "reveal",
+  "you": "a1",
+  "players": [
+    { "id": "a1", "name": "Ana", "connected": true, "ready": true, "score": 4, "submitted": false }
+  ],
+  "countdownMs": null,
+  "remainingMs": null,
+  "pause": null,
+  "round": {
+    "number": 2,
+    "totalRounds": 8,
+    "word": "Placeholder 01",
+    "playing": true,
+    "submission": "A small boat",
+    "options": [{ "id": "00a1b2c3d4e5f607", "text": "A small boat", "mine": false }],
+    "vote": "00a1b2c3d4e5f607",
+    "guessedRight": false
+  },
+  "reveal": {
+    "definition": "A small boat",
+    "options": [
+      { "id": "00a1b2c3d4e5f607", "text": "A small boat", "real": true, "authors": [], "voters": ["Ana"] }
+    ],
+    "correctGuessers": ["Bob"],
+    "points": { "a1": 2 }
+  },
+  "winners": []
+}
