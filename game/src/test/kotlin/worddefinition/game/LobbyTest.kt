@@ -42,16 +42,33 @@ class LobbyTest {
     }
 
     @Test
-    fun `un-readying or a new player cancels the countdown`() {
+    fun `nobody can un-ready once the countdown is running`() {
         val game = lobby()
         game.ready("ana", "bob", "cal")
 
-        game.send(Event.SetReady(PlayerId("ana"), false))
-        assertNull(game.state.lobbyCountdown)
+        val step = game.send(Event.SetReady(PlayerId("ana"), false))
 
-        game.ready("ana")
+        assertEquals(Rejection.ALREADY_STARTING, step.rejection)
+        assertNotNull(game.state.lobbyCountdown)
+    }
+
+    @Test
+    fun `a player can un-ready while others are still missing`() {
+        val game = lobby("ana", "bob")
+        game.ready("ana", "bob")
+
+        assertNull(game.send(Event.SetReady(PlayerId("ana"), false)).rejection)
+    }
+
+    @Test
+    fun `a new player cancels the countdown, and then anyone can un-ready`() {
+        val game = lobby()
+        game.ready("ana", "bob", "cal")
+
         game.join("dan")
+
         assertNull(game.state.lobbyCountdown)
+        assertNull(game.send(Event.SetReady(PlayerId("ana"), false)).rejection)
     }
 
     @Test

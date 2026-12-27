@@ -32,6 +32,7 @@ enum class Rejection {
     GAME_OVER,
     WRONG_PHASE,
     PAUSED,
+    ALREADY_STARTING,
     NOT_PLAYING,
     TEXT_EMPTY,
     TEXT_TOO_LONG,

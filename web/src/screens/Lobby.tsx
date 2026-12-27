@@ -14,7 +14,10 @@ export function Lobby({ state, strings, send, countdown }: ScreenProps & { count
         detail={(player) => (player.ready ? strings.ready : strings.notReady)}
       />
       <p>{countdown === null ? strings.needPlayers : fill(strings.startingIn, { n: countdown })}</p>
-      <button onClick={() => send({ type: "setReady", ready: !me?.ready })}>
+      <button
+        disabled={countdown !== null && me?.ready}
+        onClick={() => send({ type: "setReady", ready: !me?.ready })}
+      >
         {me?.ready ? strings.cancelReady : strings.imReady}
       </button>
     </section>

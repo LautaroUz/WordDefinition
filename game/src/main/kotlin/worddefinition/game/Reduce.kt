@@ -53,6 +53,8 @@ private fun apply(state: GameState, event: Event, now: Duration, random: Random)
         when {
             state.pause != null -> Step(state, Rejection.PAUSED)
             state.phase != Phase.LOBBY && state.phase != Phase.REVEAL -> Step(state, Rejection.WRONG_PHASE)
+            // Once everyone is ready, nobody can take it back.
+            !event.ready && state.lobbyCountdown != null -> Step(state, Rejection.ALREADY_STARTING)
             else -> Step(state.with(player.copy(ready = event.ready)))
         }
     }

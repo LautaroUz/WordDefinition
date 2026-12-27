@@ -32,7 +32,7 @@ The host app's settings can change the scoring (including the correct-guess poin
 
 **LOBBY**
 - Players join with a unique, non-empty name (max 20 chars) and toggle ready.
-- When at least 3 players are connected and all are ready, a 5 s countdown starts. It cancels if someone un-readies, joins or leaves. (default)
+- When at least 3 players are connected and all are ready, a 5 s countdown starts. While it runs nobody can un-ready, and the button is greyed out. It cancels if someone joins or leaves. (default)
 - The host app can also force the start, with the same 3-player minimum.
 
 **WRITING**
