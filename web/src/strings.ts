@@ -1,5 +1,7 @@
 import type { ErrorCode } from "./protocol";
 
+type ShownError = ErrorCode | "OFFLINE";
+
 /** Every text the player can read. English is the default. */
 const en = {
   title: "Word Definition",
@@ -9,6 +11,10 @@ const en = {
   leave: "Leave",
   connecting: "Connecting…",
   reconnecting: "Reconnecting…",
+  addressChanged: "Still no connection? The host's address may have changed: scan the code again.",
+  fullScreen: "Full screen",
+  keepScreenOn: "Keep screen on (may lower your music)",
+  addToHomeScreen: "To hide Safari's bars, tap Share and then “Add to Home Screen”.",
   playHere: "Play here",
   players: "Players",
   you: "you",
@@ -65,7 +71,8 @@ const en = {
     NOT_JOINED: "Join the game again.",
     ALREADY_JOINED: "You're already in the game.",
     REPLACED: "You're playing in another tab or device.",
-  } satisfies Record<ErrorCode, string> as Record<ErrorCode, string>,
+    OFFLINE: "Not sent: no connection. Try again.",
+  } satisfies Record<ShownError, string> as Record<ShownError, string>,
 };
 
 export type Strings = typeof en;
@@ -78,6 +85,10 @@ const es: Strings = {
   leave: "Salir",
   connecting: "Conectando…",
   reconnecting: "Reconectando…",
+  addressChanged: "¿Sigue sin conexión? Puede que la dirección del anfitrión haya cambiado: vuelve a escanear el código.",
+  fullScreen: "Pantalla completa",
+  keepScreenOn: "Mantener la pantalla encendida (puede bajar tu música)",
+  addToHomeScreen: "Para ocultar las barras de Safari, toca Compartir y luego «Añadir a pantalla de inicio».",
   playHere: "Jugar aquí",
   players: "Jugadores",
   you: "tú",
@@ -134,6 +145,7 @@ const es: Strings = {
     NOT_JOINED: "Vuelve a entrar en la partida.",
     ALREADY_JOINED: "Ya estás en la partida.",
     REPLACED: "Estás jugando en otra pestaña o dispositivo.",
+    OFFLINE: "No se envió: no hay conexión. Inténtalo otra vez.",
   },
 };
 

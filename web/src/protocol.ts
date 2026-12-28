@@ -5,10 +5,12 @@ export type ClientMessage =
   | { type: "setReady"; ready: boolean }
   | { type: "submitDefinition"; text: string }
   | { type: "vote"; optionId: string }
-  | { type: "leave" };
+  | { type: "leave" }
+  | { type: "ping" };
 
 export type ServerMessage =
   | { type: "joined"; playerId: string; token: string }
+  | { type: "pong" }
   | { type: "error"; code: ErrorCode }
   | StateMessage;
 

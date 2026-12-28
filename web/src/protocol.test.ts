@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import join from "../../fixtures/client/join.json";
 import leave from "../../fixtures/client/leave.json";
+import ping from "../../fixtures/client/ping.json";
+import pong from "../../fixtures/server/pong.json";
 import setReady from "../../fixtures/client/setReady.json";
 import submitDefinition from "../../fixtures/client/submitDefinition.json";
 import vote from "../../fixtures/client/vote.json";
@@ -55,10 +57,11 @@ describe("protocol fixtures", () => {
   });
 
   it("cover every message", () => {
-    expect([join, setReady, submitDefinition, vote, leave].map((m) => m.type)).toEqual([
-      "join", "setReady", "submitDefinition", "vote", "leave",
+    expect([join, setReady, submitDefinition, vote, leave, ping].map((m) => m.type)).toEqual([
+      "join", "setReady", "submitDefinition", "vote", "leave", "ping",
     ]);
     expect(joined.type).toBe("joined");
+    expect(pong.type).toBe("pong");
     expect(languages.en.errors).toHaveProperty(error.code);
   });
 });

@@ -15,7 +15,7 @@ class ProtocolTest {
     @Test
     fun `every client fixture survives a round trip`() {
         val files = fixtures("client")
-        assertEquals(5, files.size)
+        assertEquals(6, files.size)
         files.forEach {
             val message = protocolJson.decodeFromString<ClientMessage>(it.readText())
             assertEquals(tree(it.readText()), tree(protocolJson.encodeToString(message)), it.name)
@@ -25,7 +25,7 @@ class ProtocolTest {
     @Test
     fun `every server fixture survives a round trip`() {
         val files = fixtures("server")
-        assertEquals(4, files.size)
+        assertEquals(5, files.size)
         files.forEach {
             val message = protocolJson.decodeFromString<ServerMessage>(it.readText())
             assertEquals(tree(it.readText()), tree(protocolJson.encodeToString(message)), it.name)

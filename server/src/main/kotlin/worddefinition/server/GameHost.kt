@@ -108,9 +108,10 @@ class GameHost(
             join(session, message)
             return
         }
+        if (message == ClientMessage.Ping) return session.send(ServerMessage.Pong)
         val id = session.playerId ?: return session.send(ServerMessage.Error(ErrorCode.NOT_JOINED))
         when (message) {
-            is ClientMessage.Join -> Unit
+            is ClientMessage.Join, ClientMessage.Ping -> Unit
             is ClientMessage.SetReady -> apply(Event.SetReady(id, message.ready), session)
             is ClientMessage.SubmitDefinition -> apply(Event.SubmitDefinition(id, message.text), session)
             is ClientMessage.Vote -> apply(Event.Vote(id, OptionId(message.optionId)), session)

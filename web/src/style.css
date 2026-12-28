@@ -43,6 +43,28 @@ button {
   font-weight: bold;
 }
 
+.screen-options label {
+  display: block;
+  margin-block: 0.5rem;
+}
+
+.screen-options input {
+  display: inline;
+  width: auto;
+  margin: 0 0.5rem 0 0;
+}
+
+/* On screen, or it wouldn't keep the screen on. */
+.awake {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
+  pointer-events: none;
+}
+
 .leave {
   display: block;
   margin-top: 2rem;

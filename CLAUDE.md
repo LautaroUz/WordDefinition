@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Current state:** milestones 1 to 3 are done. Milestone 4 (the Android host, including the settings screen and word editor) works on the Android 14 emulator. It still needs checking on real phones: Wi-Fi, hotspot and scanning the QR code.
+**Current state:** milestones 1 to 4 are done, and milestone 5 is built and checked in browsers and on the Android 14 emulator. Nothing has run on real phones yet: Wi-Fi, hotspot, scanning the QR code, keeping screens on, full screen and iPhones all need it.
 
 ## What this is
 
@@ -124,8 +124,8 @@ Dependencies go one way: `app → server → game`. `game/` and `server/` must n
 - Sockets are pinged every 5 s. A phone that goes silent is noticed up to 10 s late, and the grace period starts then.
 
 ### Protocol (JSON over `/ws`)
-- Client → server: `join {name, token?}`, `setReady {ready}`, `submitDefinition {text}`, `vote {optionId}`, `leave`
-- Server → client: `joined {playerId, token}`, `state {…}`, `error {code}`
+- Client → server: `join {name, token?}`, `setReady {ready}`, `submitDefinition {text}`, `vote {optionId}`, `leave`, `ping`
+- Server → client: `joined {playerId, token}`, `state {…}`, `error {code}`, `pong`
 - `state` is always the **full snapshot** for that player, sent after every change. No deltas: it makes reconnection trivial, and the payloads are tiny.
 - Send timers as `remainingMs`, never as a timestamp, because phone clocks disagree.
 - Types live in `server/…/Protocol.kt` and `web/src/protocol.ts`. Change both in the same commit, along with the JSON in `fixtures/`, which both test suites parse.
@@ -138,6 +138,8 @@ Dependencies go one way: `app → server → game`. `game/` and `server/` must n
 ### Web client (`web/`)
 - Mobile first, portrait, usable one-handed, with one screen per phase.
 - Phones suspend background tabs and kill their sockets, so this is the normal case, not an error. Reconnect with backoff, and immediately on `visibilitychange`.
+- A socket can die without closing. While visible, the page pings every 3 s, replaces a socket silent for 8 s and gives up on a connection attempt after 5 s. After 12 s offline it suggests scanning the code again, since the host's address may have changed.
+- Nothing is queued while offline: the player is told the action was not sent.
 - No CDN, web font or other external request. Players may have no internet.
 - Keep UI strings in one file.
 
@@ -147,7 +149,7 @@ Dependencies go one way: `app → server → game`. `game/` and `server/` must n
 - Settings screen: game numbers, languages, appearance, the deck editor and restore defaults.
 - The QR code uses ZXing core. Screens are switched with plain state, without a navigation library.
 - Once opened, the in-app player stays loaded behind the other screens: unloading it would disconnect the owner.
-- "Play on this phone" opens the normal client in an in-app WebView at `http://127.0.0.1:<port>`. Enable DOM storage, and allow cleartext for that address only.
+- "Play on this phone" opens the normal client in an in-app WebView at `http://127.0.0.1:<port>/?app=1`, which tells the client to leave out its full screen and screen-on controls. Enable DOM storage, and allow cleartext for that address only.
 - The admin screen must not show real definitions or authorship before REVEAL, since its owner is playing too.
 
 ### UI reference: `../WordGuessing`
@@ -170,19 +172,20 @@ These are deliberate decisions. Do not "fix" them.
 
 **Keeping screens on.** Phones must not time out while the game is in the foreground.
 - Host app: set the keep-screen-on flag on its screens, including the WebView.
-- Web client (default): Screen Wake Lock is unavailable over HTTP, so play a tiny, muted, looping inline video bundled with the client, started from the Join tap. No new dependency. This is best effort: test it on real Android phones and iPhones, and never rely on it for correctness.
+- Web client (default): Screen Wake Lock is unavailable over HTTP, so a tiny bundled video loops inline, started by any tap. No new dependency. It must be **unmuted**, with a silent audio track: measured on Chrome for Android, the screen still turns off for a muted video. So it can lower the player's music and show a media notification, which is why it stops while the page is hidden and players can switch it off. Keep it under 5 s. This is best effort: test it on real Android phones and iPhones, and never rely on it for correctness.
 
 **Hiding the browser bar** (default). Over HTTP, do not count on a manifest alone.
 - Android browsers: use the Fullscreen API, entered from a tap such as Join, with a button to re-enter it.
 - iPhone: Safari has no fullscreen for ordinary elements. Set `display: standalone` in a manifest and offer an optional "Add to Home Screen" hint. The home screen app may not share the tab's `localStorage`, so it relies on resuming by name.
 - Every screen must also work with the bar visible. Test all of this on real phones.
+- The home screen hint is shown on the join screen of an iPhone that isn't already running the home screen app.
 
 **Foreground service.** Use type `connectedDevice`, with `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `CHANGE_WIFI_STATE`, plus `WAKE_LOCK` and `INTERNET`. Request `POST_NOTIFICATIONS` at runtime on Android 13+. Hold a partial wake lock and a Wi-Fi lock only while a game is open, and release both on stop.
 
 **Local network permission.** `targetSdk` is 36. Raising it to 37 makes `ACCESS_LOCAL_NETWORK` a required runtime permission, including for incoming connections. Do not raise it without adding that flow.
 https://developer.android.com/privacy-and-security/local-network-permission
 
-**Finding the IP.** Enumerate the network interfaces and pick a private IPv4 address. Do not ask only for the active network: with the phone's hotspot on, that may be mobile data. Hotspot mode must work, because it is the fallback when there is no Wi-Fi or when a guest network blocks devices from seeing each other. If several addresses qualify, let the user choose. Refresh the QR code when the address changes.
+**Finding the IP.** Enumerate the network interfaces and pick a private IPv4 address. Do not ask only for the active network: with the phone's hotspot on, that may be mobile data. Hotspot mode must work, because it is the fallback when there is no Wi-Fi or when a guest network blocks devices from seeing each other. If several addresses qualify, let the user choose. Refresh the QR code when the address changes. Until the user picks one, follow the best address available (default), so turning the hotspot on later switches to it.
 
 **Distribution** is by APK, outside Google Play. Android's developer verification is due to expand worldwide in 2027, so the app will need to be registered or use the advanced install flow.
 https://developer.android.com/developer-verification
@@ -232,13 +235,13 @@ The desktop server takes the host's controls as typed lines: `start`, `next`, `e
 
 Building needs JDK 21, the Android SDK (`sdk.dir` in `local.properties`) and Node 22.12 or newer. `gradle/gradle-daemon-jvm.properties` makes Gradle pick a full JDK 21, because a runtime-only Java fails on `JAVA_COMPILER`. `adb` is not on `PATH`; it is under the SDK's `platform-tools/`. Android Studio is optional, but handy for the SDK, emulator and debugging. On the owner's machine, start the emulator from Android Studio: the command-line headless one segfaults.
 
-`adb forward tcp:<port> localabstract:webview_devtools_remote_<pid>` exposes a debug build's in-app player to the Chrome DevTools protocol, which the Android UI dump can't see into. An emulator is not reachable from the LAN: use `adb forward tcp:8080 tcp:8080` for quick checks and a real phone for anything about networking, background behaviour or QR codes.
+`adb forward tcp:<port> localabstract:webview_devtools_remote_<pid>` exposes a debug build's in-app player to the Chrome DevTools protocol, which the Android UI dump can't see into. When testing screen timeouts there, check `dumpsys power` for `UndimDetectorWakeLock` first: after repeated taps Android holds the screen on for several minutes by itself. An emulator is not reachable from the LAN: use `adb forward tcp:8080 tcp:8080` for quick checks and a real phone for anything about networking, background behaviour or QR codes.
 
 `:app` must build the web client and copy it into its assets automatically. Never commit built files.
 
 ## Milestones
 
-Work in order. Each one ends in something that runs. Do not start the next without the owner's go-ahead.
+Work in order. Each one ends in something that runs. Do not start the next without the owner's go-ahead. The screen-by-screen review is deliberately the last piece of building: only testing comes after it, and then the app ships.
 
 1. **Skeleton**: Gradle modules, web project, commands above, placeholder decks of about 20 cards in each language.
 2. **Engine**: all rules in `game/`, fully unit-tested.
@@ -246,6 +249,7 @@ Work in order. Each one ends in something that runs. Do not start the next witho
 4. **Android host**: foreground service, QR code, admin controls, WebView, settings screen and word editor. A full game works across real phones.
 5. **Robustness**: reconnection, IP change, hotspot, host screen off for 10+ minutes.
 6. **Polish**: visual design, transitions, accessibility. Go through every screen, in the app and the web client, one at a time with the owner, for both looks and ease of navigation.
+7. **Final testing**: the whole game on real Android phones and iPhones, then release.
 
 ## Working agreements
 

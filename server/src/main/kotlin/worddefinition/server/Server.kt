@@ -47,7 +47,12 @@ fun Application.gameModule(assets: WebAssets, host: GameHost) {
             if (bytes == null) {
                 call.respond(HttpStatusCode.NotFound)
             } else {
-                call.respondBytes(bytes, ContentType.defaultForFilePath(path))
+                val type = if (path.endsWith(".webmanifest")) {
+                    ContentType("application", "manifest+json")
+                } else {
+                    ContentType.defaultForFilePath(path)
+                }
+                call.respondBytes(bytes, type)
             }
         }
     }

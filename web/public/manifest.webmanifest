@@ -1,0 +1,6 @@
+{
+  "name": "Word Definition",
+  "short_name": "Definition",
+  "start_url": "/",
+  "display": "standalone"
+}

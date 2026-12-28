@@ -33,6 +33,11 @@ sealed interface ClientMessage {
     @Serializable
     @SerialName("leave")
     data object Leave : ClientMessage
+
+    /** Lets a page notice a connection that died without closing. */
+    @Serializable
+    @SerialName("ping")
+    data object Ping : ClientMessage
 }
 
 /** Error codes that don't come from the game's rules. */
@@ -50,6 +55,10 @@ sealed interface ServerMessage {
     @Serializable
     @SerialName("joined")
     data class Joined(val playerId: String, val token: String) : ServerMessage
+
+    @Serializable
+    @SerialName("pong")
+    data object Pong : ServerMessage
 
     @Serializable
     @SerialName("error")

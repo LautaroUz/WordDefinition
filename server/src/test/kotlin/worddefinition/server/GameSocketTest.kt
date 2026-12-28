@@ -49,6 +49,13 @@ class GameSocketTest {
             }
         }
 
+        /** Reads until a message of this type arrives. */
+        suspend fun next(type: String): String {
+            while (true) {
+                if (read().second.type == type) return type
+            }
+        }
+
         /** Reads until a state matches. */
         suspend fun await(matches: (JsonObject) -> Boolean): JsonObject {
             while (true) {
@@ -196,6 +203,15 @@ class GameSocketTest {
 
         assertEquals("REPLACED", ana.error())
         assertTrue(other.state.players.single().text("connected") == "true")
+    }
+
+    @Test
+    fun `a ping is answered, joined or not`() = play { connect ->
+        val player = connect()
+
+        player.send("""{"type":"ping"}""")
+
+        assertEquals("pong", player.next("pong"))
     }
 
     @Test

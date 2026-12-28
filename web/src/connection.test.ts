@@ -19,7 +19,7 @@ class FakeSocket implements Socket {
   }
 }
 
-function setup(saved: Record<string, string> = {}) {
+function setup(saved: Record<string, string> = {}, visible = () => true) {
   const values = new Map(Object.entries(saved));
   const store: Store = {
     get: (key) => values.get(key) ?? null,
@@ -34,7 +34,9 @@ function setup(saved: Record<string, string> = {}) {
     },
     store,
     () => {},
-    () => 42,
+    // Follows the fake clock.
+    () => Date.now(),
+    visible,
   );
   connection.connect();
   return { connection, store, sockets, last: () => sockets[sockets.length - 1]! };
@@ -108,5 +110,83 @@ describe("Connection", () => {
     leaving.connection.leave();
     expect(leaving.last().sent.at(-1)).toEqual({ type: "leave" });
     expect(leaving.store.get("token")).toBeNull();
+  });
+
+  it("is offline while a woken page reconnects, and says a move was not sent", () => {
+    const { connection, last } = setup();
+    last().onopen?.();
+
+    connection.wake();
+    expect(connection.snapshot.online).toBe(false);
+    connection.send({ type: "setReady", ready: true });
+
+    expect(last().sent).toEqual([]);
+    expect(connection.snapshot.error).toBe("OFFLINE");
+  });
+
+  it("pings, and keeps a socket that answers", () => {
+    const { sockets, last } = setup();
+    last().onopen?.();
+
+    for (let i = 0; i < 5; i++) {
+      vi.advanceTimersByTime(3000);
+      last().say({ type: "pong" });
+    }
+
+    expect(sockets).toHaveLength(1);
+    expect(last().sent).toContainEqual({ type: "ping" });
+  });
+
+  it("replaces a socket that went silent", () => {
+    const { connection, sockets, last } = setup();
+    last().onopen?.();
+
+    vi.advanceTimersByTime(9000);
+    expect(connection.snapshot.online).toBe(false);
+    vi.advanceTimersByTime(500);
+
+    expect(sockets).toHaveLength(2);
+    expect(sockets[0]!.closed).toBe(true);
+  });
+
+  it("gives up on a connection attempt that hangs", () => {
+    const { sockets } = setup();
+
+    vi.advanceTimersByTime(6500);
+
+    expect(sockets).toHaveLength(2);
+  });
+
+  it("ignores silence while the page is hidden", () => {
+    const { sockets, last } = setup({}, () => false);
+    last().onopen?.();
+
+    vi.advanceTimersByTime(120_000);
+
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("remembers since when it has been offline", () => {
+    const { connection, last } = setup();
+    last().onopen?.();
+    vi.advanceTimersByTime(1000);
+    last().onclose?.();
+    const since = connection.snapshot.offlineSince;
+
+    vi.advanceTimersByTime(20_000);
+    expect(connection.snapshot.offlineSince).toBe(since);
+    last().onopen?.();
+    expect(connection.snapshot.offlineSince).toBeNull();
+  });
+
+  it("keeps the player when leaving offline, and drops the notice once back", () => {
+    const { connection, last } = setup({ token: "abc" });
+
+    connection.leave();
+    expect(connection.snapshot.error).toBe("OFFLINE");
+    last().onopen?.();
+
+    expect(connection.snapshot.error).toBeNull();
+    expect(last().sent).toContainEqual(expect.objectContaining({ type: "join", token: "abc" }));
   });
 });

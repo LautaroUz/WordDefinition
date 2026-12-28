@@ -47,9 +47,12 @@ data class OpenGame(
     val port: Int,
     /** The LAN addresses of this phone. Empty without Wi-Fi or hotspot. */
     val addresses: List<String> = emptyList(),
-    /** The one the QR code and notification use. */
-    val chosen: String? = null,
+    /** The one the owner picked, if any. */
+    val picked: String? = null,
 ) {
+    /** The one the QR code and notification use: the pick while it exists, else the best one. */
+    val chosen: String? get() = picked?.takeIf { it in addresses } ?: addresses.firstOrNull()
+
     val joinUrl: String? get() = chosen?.let { "http://$it:$port" }
     val localUrl: String get() = "http://127.0.0.1:$port"
 }
@@ -107,7 +110,7 @@ class GameService : Service() {
                     return
                 }
                 server = running
-                mutableGame.value = OpenGame(host, running.port, addresses, addresses.firstOrNull())
+                mutableGame.value = OpenGame(host, running.port, addresses)
             }
         } catch (e: IOException) {
             fail(e)
@@ -127,12 +130,7 @@ class GameService : Service() {
     private suspend fun watchAddresses() {
         while (scope.isActive) {
             val found = localAddresses()
-            mutableGame.update { game ->
-                game?.copy(
-                    addresses = found,
-                    chosen = game.chosen?.takeIf { it in found } ?: found.firstOrNull(),
-                )
-            }
+            mutableGame.update { it?.copy(addresses = found) }
             val game = mutableGame.value ?: return
             refreshNotification(game.joinUrl)
             delay(ADDRESS_CHECK_MS)
@@ -232,7 +230,7 @@ class GameService : Service() {
         }
 
         fun chooseAddress(address: String) {
-            mutableGame.update { it?.copy(chosen = address) }
+            mutableGame.update { it?.copy(picked = address) }
         }
     }
 }

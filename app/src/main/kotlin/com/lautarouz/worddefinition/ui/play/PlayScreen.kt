@@ -43,7 +43,8 @@ fun PlayScreen(url: String, onHostControls: () -> Unit) {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                                 !request.url.toString().startsWith(url)
                         }
-                        loadUrl(url)
+                        // Tells the client it needs no full screen or screen-on tricks here.
+                        loadUrl("$url/?app=1")
                     }
                 },
                 onRelease = { it.destroy() },

@@ -3,6 +3,7 @@ package com.lautarouz.worddefinition
 import com.lautarouz.worddefinition.data.GameOptions
 import com.lautarouz.worddefinition.data.hostSummary
 import com.lautarouz.worddefinition.data.rankAddresses
+import com.lautarouz.worddefinition.service.OpenGame
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,6 +16,7 @@ import worddefinition.game.GameConfig
 import worddefinition.game.GameState
 import worddefinition.game.PlayerId
 import worddefinition.game.reduce
+import worddefinition.server.GameHost
 
 class HostLogicTest {
     @Test
@@ -42,6 +44,16 @@ class HostLogicTest {
         )
 
         assertEquals(listOf("192.168.1.20", "192.168.43.1", "172.16.0.2"), rankAddresses(found))
+    }
+
+    @Test
+    fun `the best address is used until the owner picks one, and again if it goes away`() {
+        val game = OpenGame(GameHost(GameConfig(), emptyList()), 8080, listOf("10.0.0.5"))
+        val hotspot = game.copy(addresses = listOf("192.168.43.1", "10.0.0.5"))
+
+        assertEquals("192.168.43.1", hotspot.chosen)
+        assertEquals("10.0.0.5", hotspot.copy(picked = "10.0.0.5").chosen)
+        assertEquals("192.168.43.1", hotspot.copy(picked = "172.16.0.1").chosen)
     }
 
     @Test
