@@ -87,6 +87,21 @@ class LobbyTest {
     }
 
     @Test
+    fun `settings changed in the lobby apply to the game about to start`() {
+        val game = lobby()
+
+        game.send(Event.HostConfigure(GameConfig(rounds = 3), listOf(Card("z", "Zed", "Last one"))))
+        game.hostStart()
+
+        assertEquals(3, game.state.config.rounds)
+        assertEquals("Zed", game.round.card.word)
+        assertEquals(
+            Rejection.WRONG_PHASE,
+            game.send(Event.HostConfigure(GameConfig(), emptyList())).rejection,
+        )
+    }
+
+    @Test
     fun `the host can force the start with three players who aren't ready`() {
         val game = lobby()
 

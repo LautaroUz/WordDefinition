@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Current state:** milestones 1 to 3 are done. A full game works in browser tabs against the desktop server, with an unstyled client. The app still shows a placeholder screen and does not run the server. Milestone 4 is next.
+**Current state:** milestones 1 to 3 are done. Milestone 4 (the Android host, including the settings screen and word editor) works on the Android 14 emulator. It still needs checking on real phones: Wi-Fi, hotspot and scanning the QR code.
 
 ## What this is
 
@@ -28,7 +28,7 @@ Phases: `LOBBY → WRITING → VOTING → REVEAL → (WRITING | FINISHED)`, and 
 
 Items marked (default) were chosen for this document, not by the project owner. Implement them as written, and keep the numbers in one `GameConfig` class.
 
-The host app's settings can change the scoring (including the correct-guess points), the writing and voting timers and the number of rounds. The numbers below are their initial values. Changes apply from the next game (default).
+The host app's settings can change the scoring (including the correct-guess points), the writing and voting timers and the number of rounds. The numbers below are their initial values. Changes made in the lobby apply to that game; later ones apply from the next game (default).
 
 **LOBBY**
 - Players join with a unique, non-empty name (max 20 chars) and toggle ready.
@@ -145,6 +145,8 @@ Dependencies go one way: `app → server → game`. `game/` and `server/` must n
 - The server lives in a **foreground service**, never in an Activity or ViewModel. The notification shows the join URL and a Stop action.
 - Main screen: QR code and URL, player list, Start / Next / End game / Play again controls, the "pause on disconnect" setting, and a "Play on this phone" button.
 - Settings screen: game numbers, languages, appearance, the deck editor and restore defaults.
+- The QR code uses ZXing core. Screens are switched with plain state, without a navigation library.
+- Once opened, the in-app player stays loaded behind the other screens: unloading it would disconnect the owner.
 - "Play on this phone" opens the normal client in an in-app WebView at `http://127.0.0.1:<port>`. Enable DOM storage, and allow cleartext for that address only.
 - The admin screen must not show real definitions or authorship before REVEAL, since its owner is playing too.
 
@@ -175,7 +177,7 @@ These are deliberate decisions. Do not "fix" them.
 - iPhone: Safari has no fullscreen for ordinary elements. Set `display: standalone` in a manifest and offer an optional "Add to Home Screen" hint. The home screen app may not share the tab's `localStorage`, so it relies on resuming by name.
 - Every screen must also work with the bar visible. Test all of this on real phones.
 
-**Foreground service.** Use type `connectedDevice`, with `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `CHANGE_WIFI_STATE`. Request `POST_NOTIFICATIONS` at runtime on Android 13+. Hold a partial wake lock and a Wi-Fi lock only while a game is open, and release both on stop.
+**Foreground service.** Use type `connectedDevice`, with `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `CHANGE_WIFI_STATE`, plus `WAKE_LOCK` and `INTERNET`. Request `POST_NOTIFICATIONS` at runtime on Android 13+. Hold a partial wake lock and a Wi-Fi lock only while a game is open, and release both on stop.
 
 **Local network permission.** `targetSdk` is 36. Raising it to 37 makes `ACCESS_LOCAL_NETWORK` a required runtime permission, including for incoming connections. Do not raise it without adding that flow.
 https://developer.android.com/privacy-and-security/local-network-permission
@@ -215,7 +217,7 @@ The deck lives in the host app as plain JSON, one bundled file per language:
 ./gradlew :server:run            # builds the web client, then serves it at http://localhost:8080
 cd web && npm run dev            # client with hot reload, proxying /ws to :8080
 ./gradlew :server:run -Pdeck=es  # play with the Spanish deck
-./gradlew test                   # game + server tests
+./gradlew test                   # game, server and app unit tests
 ./gradlew :app:assembleDebug     # debug APK
 ./gradlew :app:lintDebug         # Android lint (the web client and Kotlin modules have no linter)
 ./gradlew :game:test --tests '<fully.qualified.TestName>'   # single Kotlin test
@@ -228,7 +230,9 @@ adb logcat --pid=$(adb shell pidof -s com.lautarouz.worddefinition)
 
 The desktop server takes the host's controls as typed lines: `start`, `next`, `end`, `again`, `pause on`, `pause off`. Browser tabs share `localStorage`, so to play several people on one computer open `?seat=1`, `?seat=2`, `?seat=3`.
 
-Building needs JDK 21, the Android SDK (`sdk.dir` in `local.properties`) and Node 22.12 or newer. `gradle/gradle-daemon-jvm.properties` makes Gradle pick a full JDK 21, because a runtime-only Java fails on `JAVA_COMPILER`. `adb` is not on `PATH`; it is under the SDK's `platform-tools/`. Android Studio is optional, but handy for the SDK, emulator and debugging. An emulator is not reachable from the LAN: use `adb forward tcp:8080 tcp:8080` for quick checks and a real phone for anything about networking, background behaviour or QR codes.
+Building needs JDK 21, the Android SDK (`sdk.dir` in `local.properties`) and Node 22.12 or newer. `gradle/gradle-daemon-jvm.properties` makes Gradle pick a full JDK 21, because a runtime-only Java fails on `JAVA_COMPILER`. `adb` is not on `PATH`; it is under the SDK's `platform-tools/`. Android Studio is optional, but handy for the SDK, emulator and debugging. On the owner's machine, start the emulator from Android Studio: the command-line headless one segfaults.
+
+`adb forward tcp:<port> localabstract:webview_devtools_remote_<pid>` exposes a debug build's in-app player to the Chrome DevTools protocol, which the Android UI dump can't see into. An emulator is not reachable from the LAN: use `adb forward tcp:8080 tcp:8080` for quick checks and a real phone for anything about networking, background behaviour or QR codes.
 
 `:app` must build the web client and copy it into its assets automatically. Never commit built files.
 
@@ -239,9 +243,9 @@ Work in order. Each one ends in something that runs. Do not start the next witho
 1. **Skeleton**: Gradle modules, web project, commands above, placeholder decks of about 20 cards in each language.
 2. **Engine**: all rules in `game/`, fully unit-tested.
 3. **Playable on desktop**: server, protocol and unstyled client. A full game works across several browser tabs.
-4. **Android host**: foreground service, QR code, admin controls, WebView. A full game works across real phones.
+4. **Android host**: foreground service, QR code, admin controls, WebView, settings screen and word editor. A full game works across real phones.
 5. **Robustness**: reconnection, IP change, hotspot, host screen off for 10+ minutes.
-6. **Polish**: visual design, transitions, accessibility.
+6. **Polish**: visual design, transitions, accessibility. Go through every screen, in the app and the web client, one at a time with the owner, for both looks and ease of navigation.
 
 ## Working agreements
 

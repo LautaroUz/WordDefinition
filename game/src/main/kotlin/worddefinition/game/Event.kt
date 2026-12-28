@@ -19,6 +19,9 @@ sealed interface Event {
 
     /** Only once the game has finished. Takes the settings and deck for the new one. */
     data class HostPlayAgain(val config: GameConfig, val deck: List<Card>) : Event
+    /** New settings or deck, while still in the lobby. Later they wait for [HostPlayAgain]. */
+    data class HostConfigure(val config: GameConfig, val deck: List<Card>) : Event
+
     data class SetPauseOnDisconnect(val enabled: Boolean) : Event
 
     /** A deadline was reached. Every event applies due timers first, so this does nothing else. */

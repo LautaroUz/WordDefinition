@@ -64,5 +64,17 @@ fun freePort(first: Int = DEFAULT_PORT): Int =
         }
     } ?: error("No free port from $first to ${first + PORT_ATTEMPTS - 1}")
 
+/** A started server, for callers that shouldn't need to know about Ktor. */
+class RunningServer(val port: Int, private val engine: EmbeddedServer<*, *>) {
+    /** Blocks until the connections are closed. */
+    fun stop() = engine.stop(500, 1000)
+}
+
+/** Starts serving on the first free port and returns at once. */
+fun startServer(assets: WebAssets, host: GameHost): RunningServer {
+    val port = freePort()
+    return RunningServer(port, createServer(assets, host, port).also { it.start(wait = false) })
+}
+
 fun createServer(assets: WebAssets, host: GameHost, port: Int): EmbeddedServer<*, *> =
     embeddedServer(CIO, port = port, host = HOST) { gameModule(assets, host) }

@@ -12,5 +12,9 @@ data class DeckFile(val id: String, val language: String, val cards: List<CardEn
 @Serializable
 data class CardEntry(val id: String, val word: String, val definition: String)
 
+private val deckWriter = Json { prettyPrint = true }
+
+fun DeckFile.toJson(): String = deckWriter.encodeToString(this)
+
 /** Throws if the text is not a deck. Check the cards with `deckProblems`. */
 fun parseDeck(text: String): DeckFile = Json.decodeFromString(text)

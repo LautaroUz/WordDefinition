@@ -17,6 +17,8 @@ kotlin {
 
 dependencies {
     api(project(":game"))
+    // GameHost exposes a StateFlow.
+    api(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
     implementation(libs.ktor.server.websockets)
